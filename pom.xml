@@ -7,7 +7,7 @@
     <!-- Maven build against the Paper 26.3 API only: no paperweight/NMS anymore. -->
     <groupId>de.t14d3</groupId>
     <artifactId>TrickierTrials</artifactId>
-    <version>1.4.0-civia</version>
+    <version>1.4.1-civia</version>
     <packaging>jar</packaging>
 
     <properties>

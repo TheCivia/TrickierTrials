@@ -9,6 +9,8 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.TrialSpawnerSpawnEvent;
+import org.bukkit.inventory.EntityEquipment;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -16,7 +18,6 @@ import org.bukkit.potion.PotionEffect;
 
 import java.util.Arrays;
 import java.util.Objects;
-import java.util.Random;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class TrialSpawnerListener implements Listener {
@@ -56,7 +57,6 @@ public class TrialSpawnerListener implements Listener {
     }
 
     public void assignArmorBasedOnDifficulty(LivingEntity entity, TrialTiers trialTiers) {
-        Random random = new Random();
 
         switch (trialTiers) {
             case EXTREME:
@@ -91,61 +91,61 @@ public class TrialSpawnerListener implements Listener {
     }
 
     public void assignArmorPiece(LivingEntity entity, double primaryChance, double secondaryChance, Material primaryArmor, Material secondaryArmor, String armorSlot) {
-        Random random = new Random();
-        if (random.nextDouble() < primaryChance) {
+        if (ThreadLocalRandom.current().nextDouble() < primaryChance) {
             equipArmor(entity, primaryArmor, armorSlot);
-        } else if (random.nextDouble() < secondaryChance) {
+        } else if (ThreadLocalRandom.current().nextDouble() < secondaryChance) {
             equipArmor(entity, secondaryArmor, armorSlot);
         }
     }
 
     public void assignArmorPiece(LivingEntity entity, double primaryChance, double secondaryChance, Material primaryArmor, Material secondaryArmor, Material tertiaryArmor, double tertiaryChance, String armorSlot) {
-        Random random = new Random();
-        if (random.nextDouble() < primaryChance) {
+        if (ThreadLocalRandom.current().nextDouble() < primaryChance) {
             equipArmor(entity, primaryArmor, armorSlot);
-        } else if (random.nextDouble() < secondaryChance) {
+        } else if (ThreadLocalRandom.current().nextDouble() < secondaryChance) {
             equipArmor(entity, secondaryArmor, armorSlot);
-        } else if (random.nextDouble() < tertiaryChance) {
+        } else if (ThreadLocalRandom.current().nextDouble() < tertiaryChance) {
             equipArmor(entity, tertiaryArmor, armorSlot);
         }
     }
 
     public void assignArmorPiece(LivingEntity entity, double chance, Material armor, String armorSlot) {
-        Random random = new Random();
-        if (random.nextDouble() < chance) {
+        if (ThreadLocalRandom.current().nextDouble() < chance) {
             equipArmor(entity, armor, armorSlot);
         }
     }
 
+    // Drop chance 0 on everything the plugin hands out: the gear must not drop even when the
+    // mob converts into a new entity (zombie -> drowned keeps equipment and drop chances).
     public void equipArmor(LivingEntity entity, Material armor, String armorSlot) {
-        switch (armorSlot) {
-            case "helmet":
-                entity.getEquipment().setHelmet(new ItemStack(armor));
-                break;
-            case "chestplate":
-                entity.getEquipment().setChestplate(new ItemStack(armor));
-                break;
-            case "leggings":
-                entity.getEquipment().setLeggings(new ItemStack(armor));
-                break;
-            case "boots":
-                entity.getEquipment().setBoots(new ItemStack(armor));
-                break;
-        }
+        EquipmentSlot slot = switch (armorSlot) {
+            case "helmet" -> EquipmentSlot.HEAD;
+            case "chestplate" -> EquipmentSlot.CHEST;
+            case "leggings" -> EquipmentSlot.LEGS;
+            case "boots" -> EquipmentSlot.FEET;
+            default -> null;
+        };
+        if (slot == null) return;
+        equip(entity, slot, armor);
+    }
+
+    private void equip(LivingEntity entity, EquipmentSlot slot, Material material) {
+        EntityEquipment equipment = entity.getEquipment();
+        if (equipment == null) return;
+        equipment.setItem(slot, new ItemStack(material));
+        equipment.setDropChance(slot, 0f);
     }
 
     private void assignRandomSword(LivingEntity entity) {
-        Random random = new Random();
-        if (entity.getEquipment().getItemInMainHand().getType() == Material.AIR) { // Check if the main hand is empty
-            double chance = random.nextDouble();
+        EntityEquipment equipment = entity.getEquipment();
+        if (equipment == null) return;
+        if (equipment.getItemInMainHand().getType() == Material.AIR) { // Check if the main hand is empty
+            double chance = ThreadLocalRandom.current().nextDouble();
             if (chance < 0.20) {
-                entity.getEquipment().setItemInMainHand(new ItemStack(Material.IRON_SWORD));
+                equip(entity, EquipmentSlot.HAND, Material.IRON_SWORD);
             } else if (chance < 0.30) {
-                entity.getEquipment().setItemInMainHand(new ItemStack(Material.DIAMOND_SWORD));
+                equip(entity, EquipmentSlot.HAND, Material.DIAMOND_SWORD);
             } else if (chance < 0.40) {
-                entity.getEquipment().setItemInMainHand(new ItemStack(Material.NETHERITE_SWORD));
-            } else {
-                return;
+                equip(entity, EquipmentSlot.HAND, Material.NETHERITE_SWORD);
             }
         }
     }
